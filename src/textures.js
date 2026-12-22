@@ -66,3 +66,16 @@ export function puff(n = 64) { // 물보라 입자
   for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) { const r = Math.hypot(x / n - 0.5, y / n - 0.5) * 2; d.fill(255, i * 4, i * 4 + 3); d[i * 4 + 3] = 255 * Math.max(0, 1 - r) ** 1.4 * (0.5 + 0.5 * f[i]); }
   return tex(d, n, 1);
 }
+
+// 튄 물 한 줌: 크고 작은 방울과 끊어지는 물줄기. 네 가지를 한 장에 담는다
+export function splash() {
+  const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), h = N / 2; x.fillStyle = '#000'; x.fillRect(0, 0, N, N); x.lineCap = 'round'; x.globalCompositeOperation = 'lighter';
+  const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+  for (let q = 0; q < 4; q++) {
+    const ox = (q % 2) * h + h / 2, oy = (q >> 1) * h + h / 2, R = h * 0.46, lumps = Array.from({ length: 5 }, () => [gauss() * 0.55, gauss() * 0.4]);
+    const at = s => { const l = lumps[Math.floor(Math.random() * 5)]; let a = l[0] + gauss() * s, b = l[1] + gauss() * s * 0.8; const m = Math.hypot(a, b); if (m > 1) { a /= m * 1.05; b /= m * 1.05; } return [ox + a * R, oy + b * R]; };
+    for (let i = 0; i < 9; i++) { let [a, b] = at(0.5); let d = gauss() * 0.7, wd = 1 + Math.random() * 2; for (let k = 0; k < 14; k++) { d += gauss() * 0.35; const e = 3 + Math.random() * 4, a2 = a + Math.cos(d) * e, b2 = b + Math.sin(d) * e; if (Math.hypot(a2 - ox, b2 - oy) > R) break; if (Math.random() < 0.8) { x.strokeStyle = 'rgba(255,255,255,' + (0.25 + Math.random() * 0.4) + ')'; x.lineWidth = wd * (0.5 + Math.random()); x.beginPath(); x.moveTo(a, b); x.lineTo(a2, b2); x.stroke(); } a = a2; b = b2; } }
+    for (let i = 0; i < 620; i++) { const [a, b] = at(0.75), r = 0.55 + 2.6 * Math.pow(Math.random(), 7); x.fillStyle = 'rgba(255,255,255,' + (0.45 + Math.random() * 0.55) + ')'; x.beginPath(); x.ellipse(a, b, r * (1 + Math.random() * 0.8), r, 0, 0, 7); x.fill(); }
+  }
+  const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; return t;
+}

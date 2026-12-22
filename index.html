@@ -1,51 +1,46 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b2a3a">
-<meta name="robots" content="noindex,nofollow"><meta property="og:title" content="하와이 서핑"><meta property="og:description" content="와이키키와 파이프라인에서 파도 타기. 휴대전화를 가로로 들고 플레이하세요.">
-<title>하와이 서핑</title>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#0b2a3a;overscroll-behavior:none;position:fixed;inset:0;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",Roboto,sans-serif;color:#fff}
-#game{position:absolute;left:0;top:0;width:100vw;height:100dvh;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
-#game.rot{width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
-canvas{display:block;width:100%;height:100%}
-#menu{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(32px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(32px,env(safe-area-inset-left));background:linear-gradient(0deg,rgba(3,22,32,.66),rgba(3,22,32,0) 62%);transition:opacity .6s}
-h1{margin:0 0 6px;font-size:clamp(26px,7.5vmin,46px);font-weight:700;letter-spacing:-.02em}
-#menu p{margin:3px 0;font-size:clamp(13px,3.7vmin,17px);line-height:1.5;opacity:.92}
-#spots{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
-#spots button{min-height:48px;padding:7px 14px;border:1.5px solid rgba(255,255,255,.5);border-radius:8px;background:rgba(6,34,46,.34);color:#fff;text-align:left;font-family:inherit;cursor:pointer}
-#spots b{display:block;font-size:15px;line-height:1.35}#spots span{display:block;font-size:12px;line-height:1.35;opacity:.86}
-#spots button[aria-pressed=true]{background:#fff;color:#0b2a3a;border-color:#fff}#spots button:focus-visible{outline:3px solid #ffb35c;outline-offset:2px}
-#menu #note:empty{display:none}
-#back{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));min-width:44px;min-height:44px;padding:0 12px;border:0;background:none;color:#fff;font:500 13px/1 inherit;font-family:inherit;opacity:.75;text-shadow:0 1px 3px rgba(0,20,30,.6);cursor:pointer;display:none}
-#back:focus-visible{outline:2px solid #ffb35c}#game.play #back{display:block}#dbg{margin-top:44px}
-#start{align-self:flex-start;margin-top:14px;min-height:48px;padding:0 30px;border:0;border-radius:8px;background:#fff;color:#0b2a3a;font:600 17px/1 inherit;font-family:inherit;cursor:pointer}
-#start:focus-visible{outline:3px solid #ffb35c;outline-offset:3px}
-#snd{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-width:44px;min-height:44px;padding:0 12px;border:0;background:none;color:#fff;font:500 13px/1 inherit;font-family:inherit;opacity:.75;text-shadow:0 1px 3px rgba(0,20,30,.6);cursor:pointer}
-#snd:focus-visible{outline:2px solid #ffb35c}
-.off{opacity:0!important;pointer-events:none}
-#ring,#dot{position:absolute;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .2s}
-#ring{width:124px;height:56px;margin:-28px 0 0 -62px;border:1.5px solid rgba(255,255,255,.45);border-radius:28px}#dot{width:44px;height:44px;margin:-22px 0 0 -22px;background:rgba(255,255,255,.4)}
-#fade{position:absolute;inset:0;background:#e9f4f5;opacity:0;pointer-events:none}
-#dbg{position:absolute;left:12px;top:10px;font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre;text-shadow:0 1px 2px #000;pointer-events:none}
-#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:32px;text-align:center;background:#0b2a3a;font-size:17px;line-height:1.6}
-#go{position:absolute;right:max(26px,calc(env(safe-area-inset-right) + 14px));bottom:max(24px,calc(env(safe-area-inset-bottom) + 14px));width:88px;height:88px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(8,40,54,.28);color:#fff;font:600 16px/1 inherit;font-family:inherit;touch-action:none;display:none}
-#go.on{background:rgba(255,255,255,.38)}#game.touch.play #go{display:block}
-#load{font-size:14px;opacity:.85;min-height:1.4em}
-#cred{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));max-width:46%;text-align:right;font-size:11px;line-height:1.5;color:rgba(255,255,255,.72)}#cred a{color:inherit}
-#start[disabled]{opacity:.55;cursor:default}
-</style>
-</head>
-<body><div id="game"><canvas id="c"></canvas><div id="fade"></div><div id="ring"></div><div id="dot"></div><div id="dbg"></div>
-<div id="menu"><h1>하와이 서핑</h1><div id="spots" role="group" aria-label="서핑 스팟"></div><p id="help"></p><p id="note" role="status"></p><button id="start" disabled>불러오는 중</button>
-<div id="cred">지형·항공사진 USDA, USGS The National Map, Terrain Tiles · 건물 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자<br>하늘 Poly Haven (CC0) · 인물 Microsoft Rocketbox (MIT)</div></div>
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="하와이 서핑"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b2a3a">
+<meta name="robots" content="noindex,nofollow"><meta property="og:title" content="하와이 서핑"><meta property="og:description" content="와이키키, 파이프라인, 하날레이에서 파도 타기. 휴대전화를 가로로 들고 플레이하세요.">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="assets/icon-192.png"><link rel="apple-touch-icon" href="assets/icon-192.png">
+<meta property="og:image" content="https://mjlauncher.github.io/hawaii-surf/assets/cover.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:type" content="website">
+<link rel="preload" as="image" href="assets/cover.webp">
+<link rel="modulepreload" href="vendor/three.core.js"><link rel="modulepreload" href="vendor/three.module.js"><link rel="modulepreload" href="vendor/GLTFLoader.js"><link rel="modulepreload" href="vendor/BufferGeometryUtils.js"><link rel="modulepreload" href="vendor/SkeletonUtils.js"><link rel="modulepreload" href="src/audio.js"><link rel="modulepreload" href="src/boards.js"><link rel="modulepreload" href="src/bow.js"><link rel="modulepreload" href="src/rain.js"><link rel="modulepreload" href="src/camera.js"><link rel="modulepreload" href="src/daily.js"><link rel="modulepreload" href="src/film.js"><link rel="modulepreload" href="src/fx.js"><link rel="modulepreload" href="src/game.js"><link rel="modulepreload" href="src/input.js"><link rel="modulepreload" href="src/island.js"><link rel="modulepreload" href="src/leash.js"><link rel="modulepreload" href="src/life.js"><link rel="modulepreload" href="src/physics.js"><link rel="modulepreload" href="src/post.js"><link rel="modulepreload" href="src/ragdoll.js"><link rel="modulepreload" href="src/replay.js"><link rel="modulepreload" href="src/rider.js"><link rel="modulepreload" href="src/shaders.js"><link rel="modulepreload" href="src/sights.js"><link rel="modulepreload" href="src/sky.js"><link rel="modulepreload" href="src/spots.js"><link rel="modulepreload" href="src/surfer.js"><link rel="modulepreload" href="src/textures.js"><link rel="modulepreload" href="src/times.js"><link rel="modulepreload" href="src/tricks.js"><link rel="modulepreload" href="src/ui.js"><link rel="modulepreload" href="src/wave.js"><link rel="modulepreload" href="src/main.js">
+<title>하와이 서핑</title><link rel="stylesheet" href="src/style.css"></head>
+<body><div id="game"><canvas id="c"></canvas><div id="cover"></div>
+<div id="warn" role="alert"></div><div id="edge"></div><div id="fade"></div><div id="ring"></div><div id="dot"></div><div id="dbg"></div>
+
+<div id="hud" aria-live="polite">
+  <div id="heat"><b id="clock"></b><div id="total"></div><ol id="rank"></ol></div>
+  <div id="live"><span id="livelab">이번 파도</span><b id="livescore">0.00</b></div>
+  <div id="goal"></div><div id="pop"></div><div id="tube"></div><div id="say"></div>
+  <div id="card"></div>
+</div>
+
+<div id="menu" class="panel loading">
+  <header><h1>하와이 서핑</h1><p id="stars"></p><button id="day" type="button"></button></header>
+  <div id="pickers"><div id="spots" role="group" aria-label="서핑 스팟"></div><div id="times" role="group" aria-label="시간대"></div></div>
+  <div id="load" role="progressbar" aria-label="불러오는 중"><i></i><span>파도를 불러오는 중</span></div>
+  <button id="ext" class="flat off" type="button">카카오톡 말고 기본 브라우저로 열기</button>
+  <p id="note" role="status"></p>
+  <nav><button id="start" class="main" disabled>불러오는 중</button><button id="heatgo" class="main alt" disabled></button><button id="watch" class="line">감상하기</button><span class="gap"></span><button id="obd" class="flat"></button><button id="oms" class="flat">과제·기록</button><button id="ost" class="flat">설정</button></nav>
+</div>
+
+<script>/* 받은 양으로 진행 막대를 움직인다 */(function(){var b=document.getElementById('load'),p=0,all=5.6e6,f=function(){if(!document.querySelector('#menu.loading'))return;var s=0;performance.getEntriesByType('resource').forEach(function(e){s+=e.encodedBodySize||e.decodedBodySize||0});var g=Math.min(.97,s/all);p+=(Math.max(g,Math.min(.9,p+.004))-p)*.25;b.firstChild.style.transform='scaleX('+p.toFixed(3)+')';setTimeout(f,120)};f()})()</script>
+<section id="sheet" class="off" role="dialog" aria-modal="true" aria-labelledby="stitle"><div id="sbox"><div id="shead"><h2 id="stitle"></h2><button id="sclose" class="flat">닫기</button></div><div id="sbody"></div></div></section>
+
+<div id="pause" class="off"><h2>잠시 멈춤</h2><button data-a="resume" class="main">계속 타기</button><button data-a="photo" class="line">사진 찍기</button><button data-a="film" class="line off">명장면 영상 만들기</button><button data-a="how" class="line">기술 하는 법</button><button data-a="set" class="line">설정</button><button data-a="quit" class="line">그만 타기</button></div>
+<div id="photo" class="off"><p>드래그해서 시점을 옮기고, 두 손가락이나 휠로 확대하세요.</p><div><button data-a="snap" class="main">사진 저장</button><button data-a="back" class="line">돌아가기</button></div></div>
+<div id="win"></div>
+<div id="skip" class="off">다시보기 · 화면을 누르면 넘어갑니다</div>
+<div id="tut" class="off"></div>
 <button id="go" type="button">가속</button>
-<button id="snd" type="button"></button>
-<button id="back" type="button">스팟 선택</button>
-<div id="err"></div></div>
+<button id="vw" type="button" aria-label="보는 방향 바꾸기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v10.5H4z"/><circle cx="12" cy="13" r="3.3"/></svg></button>
+<button id="pz" type="button" aria-label="잠시 멈춤"><i></i><i></i></button>
+<div id="err" role="alert"><p></p><button class="main" type="button" onclick="location.reload()">다시 시도</button></div></div>
 <script>
 // 오래된 브라우저이거나 파일을 못 받으면 빈 화면 대신 안내를 보여준다
-addEventListener('error',function(e){if(window.__game)return;var x=document.getElementById('err');if(x.style.display!=='flex'){x.textContent='게임을 시작하지 못했습니다. 휴대전화와 브라우저를 최신 버전으로 업데이트한 뒤 다시 열어 주세요.'+(e.message?' ('+e.message+')':'');x.style.display='flex'}},true);
+addEventListener('error',function(e){if(window.__game||(e.target!==window&&e.target.tagName!=='SCRIPT'))return;var x=document.getElementById('err');if(x.style.display!=='flex'){x.firstChild.textContent=e.message?'게임을 시작하지 못했습니다. 휴대전화와 브라우저를 최신 버전으로 업데이트한 뒤 다시 열어 주세요. ('+e.message+')':'게임을 다 받지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.';x.style.display='flex'}},true);
 </script>
 <script type="module" src="src/main.js"></script></body></html>

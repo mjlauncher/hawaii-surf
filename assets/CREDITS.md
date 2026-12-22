@@ -6,3 +6,6 @@
 - 건물: © OpenStreetMap 기여자 (ODbL). 높이 정보가 없는 건물은 추정값
 - 3D 엔진: three.js (MIT)
 - 파이프라인: 고도 자료의 해안선이 실제와 달라, 물가 위치를 항공사진에서 읽어 보정함. 모래색과 그늘진 숲의 밝기도 보정함
+- 하날레이: 와이키키·파이프라인과 같은 곳(AWS Terrain Tiles, USGS The National Map, OpenStreetMap)에서 받은 자료
+- 소리와 음악: 파일 없이 프로그램이 그 자리에서 만들어 냄 (src/audio.js)
+- 바다 생물, 서핑 동작: 이 게임을 위해 직접 만듦

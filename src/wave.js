@@ -10,16 +10,16 @@ const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t
 const mix = (a, b, t) => a + (b - a) * t;
 export { clamp, ss, mix };
 
-export const heightAt = (H, s) => H * mix(1, W.hmin, ss(W.h0, W.h1, s));
+export const heightAt = (H, s) => H * mix(1, W.hmin, ss(W.h0, W.h1, s)) * mix(1, 0.04, ss(70, 190, s)); // 먼 어깨는 바다로 잦아든다
 export const steep = s => Math.pow(1 - ss(3, W.st, s), 1.5);
-export const bend = s => { const x = Math.max(s - 10, 0) / 30; return -(Math.sqrt(1 + x * x) - 1) * 10; };
+export const bend = s => { const x = Math.max(s - 10, 0) / 30, z = Math.max(-s - 35, 0) / 55; return -(Math.sqrt(1 + x * x) - 1) * 10 - (Math.sqrt(1 + z * z) - 1) * 11; }; // 어깨도, 이미 부서진 물도 뒤로 처진다
 export const barrelLen = H => W.Lb * H;
 
 export function params(H0, s) {
   const H = heightAt(H0, s), k = steep(s), Lb = barrelLen(H0);
   const u = clamp(-s / Lb, 0, 1);
   const m = ss(Lb, Lb + 1.6 * H0, -s);
-  const Hm = H * mix(0.68, 0.4, ss(20, 120, -s));
+  const Hm = H * mix(0.68, 0.4, ss(20, 120, -s)) * mix(1, 0.02, ss(100, 330, -s)); // 부서진 물은 멀어질수록 잦아든다
   const near = 1 - ss(-1, 9, s), phi = mix(0.12, 1, near);
   const nEnd = mix(mix(3.2 * H, W.wd * H * Math.cos(phi), k), 1.45 * H, m);
   return { H, k, u, m, Hm, nEnd, near, phi, d: W.lip * H * k * (1 - ss(-4, 1, s)) };
@@ -44,9 +44,9 @@ export function face(H0, s, p, out = {}) {
 const tmp = {};
 export function surfaceY(H0, s, n) {
   const q = params(H0, s), b = n - bend(s);
-  if (b <= 0) return mix(q.H * Math.exp(-((b / (2.6 * q.H)) ** 2)), q.Hm * Math.exp(-((b / (3 * q.H)) ** 2)), q.m);
+  let lo = 0.39 * q.near, hi = 1; // 립이 말린 곳에서는 말린 부분을 건너뛴다
+  if (b <= 0 && !(q.near > 0.05 && b > face(H0, s, lo, tmp).n - bend(s))) return mix(q.H * Math.exp(-((b / (2.6 * q.H)) ** 2)), q.Hm * Math.exp(-((b / (3 * q.H)) ** 2)), q.m);
   if (b >= q.nEnd) return 0;
-  let lo = 0.25, hi = 1;
   for (let i = 0; i < 12; i++) { const md = (lo + hi) / 2; face(H0, s, md, tmp); (tmp.n - bend(s) < b) ? lo = md : hi = md; }
   return face(H0, s, lo, tmp).y;
 }

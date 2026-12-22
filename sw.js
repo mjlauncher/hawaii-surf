@@ -1,0 +1,20 @@
+// 한 번 연 뒤에는 인터넷이 없어도 실행되게 한다.
+// 파일마다 내용으로 만든 지문을 적어 두고 그 지문의 파일만 쓴다. 그래서 새 판과 옛 판이 섞이지 않고, 바뀌지 않은 큰 자료는 다시 받지 않는다.
+// 아래 목록은 올리기 전에 "node test/stamp.mjs" 가 채운다.
+const M = {"index.html":"ee896eeecef318b4","app.webmanifest":"4c0f9d0ce131ded4","src/audio.js":"50c6c9f56942dc76","src/boards.js":"34e2e200c99503a5","src/bow.js":"bedeeda3c3dbbfab","src/camera.js":"b9fc3e65c7973f66","src/daily.js":"8ba92792d905be7f","src/film.js":"fd4972d640b2ce0d","src/fx.js":"9f518e1373c6da83","src/game.js":"a4a022f75c2c9cb1","src/input.js":"00692538a99c6132","src/island.js":"6a5f6bfbe9af6121","src/leash.js":"4a2313fb17d8d89b","src/life.js":"eee41fa42797d62c","src/main.js":"94104952649960ed","src/physics.js":"e732d6443c960023","src/post.js":"f2ec94d9d7d81ce1","src/ragdoll.js":"b5221c635160031f","src/rain.js":"84167b8db045ad0a","src/replay.js":"47d65489d67f97aa","src/rider.js":"6d2747bbbb95f888","src/shaders.js":"f2955d6069e6f9cf","src/sights.js":"40a1efd264d2a2a1","src/sky.js":"3fe6e78d191dc883","src/spots.js":"02ef2af7e7542255","src/style.css":"0fa76204c4a8d845","src/surfer.js":"507c309f5a39f434","src/textures.js":"c3e9ac1c0dc7e5ff","src/times.js":"a7a06d4761399bec","src/tricks.js":"bdc5e338ede94224","src/ui.js":"f62760ff663fd484","src/wave.js":"cbc7fb37e1ea98a3","vendor/BufferGeometryUtils.js":"76a47368f73f4542","vendor/GLTFLoader.js":"714c4ed18bc435e5","vendor/LICENSE":"8b378ebe60e2fe50","vendor/SkeletonUtils.js":"eedd768765d6553f","vendor/three.core.js":"d1b3990884238677","vendor/three.module.js":"39285d39d35cc220","assets/cover.jpg":"18bccada70fb7e66","assets/cover.webp":"acdccdd9406e1425","assets/hanalei.bin":"7a9a9602d04106fc","assets/hanalei.jpg":"24d946d6000dcf1b","assets/icon-192.png":"548869883d35cf08","assets/icon-512.png":"71445d8ac97fc75f","assets/pipeline.bin":"06eed243ba9b0f32","assets/pipeline.jpg":"c0dea535760555cf","assets/sky.webp":"38309879c9c2f73a","assets/surfer.glb":"3252d3e58f83a0b2","assets/surfer_body.jpg":"77ba622ae3e5a01e","assets/surfer_body_n.jpg":"cc503f48fe541b34","assets/surfer_head.jpg":"89288309d7e80ebb","assets/surfer_head_n.jpg":"4e6cca95b5cdb4b7","assets/waikiki.bin":"9a49f7960e410a76","assets/waikiki.jpg":"cca4abea0352b1fa"};
+const NAME = 'surf-files', ROOT = new URL('./', location.href).href, BIG = /^assets\//;
+const keyOf = p => ROOT + p + '?h=' + M[p], hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
+async function get(p) { // 저장본이 있으면 저장본, 없으면 받아서 지문을 확인하고 저장
+  let c, old; try { c = await caches.open(NAME); old = await c.match(keyOf(p)); } catch {} if (old) return old;
+  const r = await fetch(ROOT + (p === 'index.html' ? '' : p), { cache: 'no-cache' }); if (!r.ok) return r;
+  const b = await r.clone().arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-256', b)) === M[p]) { try { await c.put(keyOf(p), r.clone()); } catch { r.odd = true; } } else r.odd = true; return r; // 저장 공간이 없어도 받은 파일은 그대로 쓴다
+}
+self.addEventListener('install', e => e.waitUntil(Promise.all(Object.keys(M).filter(p => !BIG.test(p)).map(async p => { const r = await get(p); if (!r.ok || r.odd) throw new Error('아직 올라가는 중: ' + p); }))));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const n of await caches.keys()) if (n.startsWith('surf-') && n !== NAME) await caches.delete(n);
+  const c = await caches.open(NAME), keep = new Set(Object.keys(M).map(keyOf)); for (const q of await c.keys()) if (!keep.has(q.url)) await c.delete(q); await self.clients.claim();
+})()));
+self.addEventListener('fetch', e => {
+  const u = e.request.url.split(/[?#]/)[0]; if (e.request.method !== 'GET' || !u.startsWith(ROOT)) return; const p = u.slice(ROOT.length) || 'index.html'; if (M[p]) e.respondWith(get(p));
+});
+self.addEventListener('message', e => { if (e.data === 'go') self.skipWaiting(); else if (Array.isArray(e.data)) e.waitUntil(Promise.all(e.data.map(u => u.split(/[?#]/)[0]).filter(u => u.startsWith(ROOT)).map(u => u.slice(ROOT.length)).filter(p => M[p]).map(p => get(p).catch(() => {})))); });
