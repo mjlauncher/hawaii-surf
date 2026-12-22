@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b2a3a">
+<meta name="robots" content="noindex,nofollow"><meta property="og:title" content="하와이 서핑"><meta property="og:description" content="와이키키에서 파도 타기. 휴대전화를 가로로 들고 플레이하세요.">
+<title>하와이 서핑</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b2a3a;overscroll-behavior:none;position:fixed;inset:0;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",Roboto,sans-serif;color:#fff}
+#game{position:absolute;left:0;top:0;width:100vw;height:100dvh;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+#game.rot{width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}
+canvas{display:block;width:100%;height:100%}
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(32px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(32px,env(safe-area-inset-left));background:linear-gradient(0deg,rgba(3,22,32,.66),rgba(3,22,32,0) 62%);transition:opacity .6s}
+h1{margin:0 0 6px;font-size:clamp(26px,7.5vmin,46px);font-weight:700;letter-spacing:-.02em}
+#menu p{margin:3px 0;font-size:clamp(13px,3.7vmin,17px);line-height:1.5;opacity:.92}
+#start{align-self:flex-start;margin-top:14px;min-height:48px;padding:0 30px;border:0;border-radius:8px;background:#fff;color:#0b2a3a;font:600 17px/1 inherit;font-family:inherit;cursor:pointer}
+#start:focus-visible{outline:3px solid #ffb35c;outline-offset:3px}
+#snd{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-width:44px;min-height:44px;padding:0 12px;border:0;background:none;color:#fff;font:500 13px/1 inherit;font-family:inherit;opacity:.75;text-shadow:0 1px 3px rgba(0,20,30,.6);cursor:pointer}
+#snd:focus-visible{outline:2px solid #ffb35c}
+.off{opacity:0!important;pointer-events:none}
+#ring,#dot{position:absolute;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .2s}
+#ring{width:124px;height:56px;margin:-28px 0 0 -62px;border:1.5px solid rgba(255,255,255,.45);border-radius:28px}#dot{width:44px;height:44px;margin:-22px 0 0 -22px;background:rgba(255,255,255,.4)}
+#fade{position:absolute;inset:0;background:#e9f4f5;opacity:0;pointer-events:none}
+#dbg{position:absolute;left:12px;top:10px;font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre;text-shadow:0 1px 2px #000;pointer-events:none}
+#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:32px;text-align:center;background:#0b2a3a;font-size:17px;line-height:1.6}
+#go{position:absolute;right:max(26px,calc(env(safe-area-inset-right) + 14px));bottom:max(24px,calc(env(safe-area-inset-bottom) + 14px));width:88px;height:88px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(8,40,54,.28);color:#fff;font:600 16px/1 inherit;font-family:inherit;touch-action:none;display:none}
+#go.on{background:rgba(255,255,255,.38)}#game.touch.play #go{display:block}
+#load{font-size:14px;opacity:.85;min-height:1.4em}
+#cred{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));max-width:46%;text-align:right;font-size:11px;line-height:1.5;color:rgba(255,255,255,.72)}#cred a{color:inherit}
+#start[disabled]{opacity:.55;cursor:default}
+</style>
+</head>
+<body><div id="game"><canvas id="c"></canvas><div id="fade"></div><div id="ring"></div><div id="dot"></div><div id="dbg"></div>
+<div id="menu"><h1>하와이 서핑</h1><p id="help"></p><button id="start" disabled>불러오는 중</button>
+<div id="cred">지형·항공사진 USDA, USGS The National Map, Terrain Tiles · 건물 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자<br>하늘 Poly Haven (CC0) · 인물 Microsoft Rocketbox (MIT)</div></div>
+<button id="go" type="button">가속</button>
+<button id="snd" type="button"></button>
+<div id="err"></div></div>
+<script>
+// 오래된 브라우저이거나 파일을 못 받으면 빈 화면 대신 안내를 보여준다
+addEventListener('error',function(e){if(window.__game)return;var x=document.getElementById('err');if(x.style.display!=='flex'){x.textContent='게임을 시작하지 못했습니다. 휴대전화와 브라우저를 최신 버전으로 업데이트한 뒤 다시 열어 주세요.'+(e.message?' ('+e.message+')':'');x.style.display='flex'}},true);
+</script>
+<script type="module" src="src/main.js"></script></body></html>
