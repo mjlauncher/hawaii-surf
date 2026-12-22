@@ -2,15 +2,18 @@
 // 좌표: s = 파도가 깨지는 지점보다 앞선 거리, n = 해변 쪽 거리, y = 높이. 파도와 함께 움직이는 좌표계다.
 export const C = 6.5;           // 파도 진행 속도 (m/s)
 export const PERIOD = 240;      // 무늬 반복 거리 (m)
+// 스팟마다 달라지는 모양 값 (spots.js). 셰이더에는 uS1, uS2 로 들어간다
+export const W = { Lb: 3, st: 42, h0: 35, h1: 170, hmin: 0.4, thr: 1.3, wd: 1.1, lip: 0.09 };
+export const setShape = o => Object.assign(W, o);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
 export { clamp, ss, mix };
 
-export const heightAt = (H, s) => H * mix(1, 0.4, ss(35, 170, s));
-export const steep = s => Math.pow(1 - ss(3, 42, s), 1.5);
+export const heightAt = (H, s) => H * mix(1, W.hmin, ss(W.h0, W.h1, s));
+export const steep = s => Math.pow(1 - ss(3, W.st, s), 1.5);
 export const bend = s => { const x = Math.max(s - 10, 0) / 30; return -(Math.sqrt(1 + x * x) - 1) * 10; };
-export const barrelLen = H => 3 * H;
+export const barrelLen = H => W.Lb * H;
 
 export function params(H0, s) {
   const H = heightAt(H0, s), k = steep(s), Lb = barrelLen(H0);
@@ -18,8 +21,8 @@ export function params(H0, s) {
   const m = ss(Lb, Lb + 1.6 * H0, -s);
   const Hm = H * mix(0.68, 0.4, ss(20, 120, -s));
   const near = 1 - ss(-1, 9, s), phi = mix(0.12, 1, near);
-  const nEnd = mix(mix(3.2 * H, 1.1 * H * Math.cos(phi), k), 1.45 * H, m);
-  return { H, k, u, m, Hm, nEnd, near, phi, d: 0.09 * H * k * (1 - ss(-4, 1, s)) };
+  const nEnd = mix(mix(3.2 * H, W.wd * H * Math.cos(phi), k), 1.45 * H, m);
+  return { H, k, u, m, Hm, nEnd, near, phi, d: W.lip * H * k * (1 - ss(-4, 1, s)) };
 }
 export const faceLen = (H0, s) => { const q = params(H0, s); return mix(3.5, 1.75, q.k) * q.H; };
 
@@ -28,7 +31,7 @@ export function face(H0, s, p, out = {}) {
   const q = params(H0, s), H = q.H, Hd = H - q.d, pp = Math.min(p, 1);
   const kt = q.k * mix(mix(0.45, 1, ss(0, 0.4, pp)), 1, q.near), SIN = Math.sin(q.phi), COS = Math.cos(q.phi);
   const gn = 3.2 * H * pp, c = 0.5 + 0.5 * Math.cos(Math.PI * pp), gy = Hd * c;
-  const ph = mix(-q.phi, Math.PI / 2, pp), Wh = 1.1 * H;
+  const ph = mix(-q.phi, Math.PI / 2, pp), Wh = W.wd * H;
   const qn = Wh * (COS - Math.cos(ph)), qy = Hd * (1 - Math.sin(ph)) / (1 + SIN);
   let n = mix(gn, qn, kt), y = mix(gy, qy, kt);
   n = mix(n, 0.35 * H + 1.1 * H * pp, q.m);

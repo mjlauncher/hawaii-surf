@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b2a3a">
-<meta name="robots" content="noindex,nofollow"><meta property="og:title" content="하와이 서핑"><meta property="og:description" content="와이키키에서 파도 타기. 휴대전화를 가로로 들고 플레이하세요.">
+<meta name="robots" content="noindex,nofollow"><meta property="og:title" content="하와이 서핑"><meta property="og:description" content="와이키키와 파이프라인에서 파도 타기. 휴대전화를 가로로 들고 플레이하세요.">
 <title>하와이 서핑</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -13,6 +13,13 @@ canvas{display:block;width:100%;height:100%}
 #menu{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(32px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(32px,env(safe-area-inset-left));background:linear-gradient(0deg,rgba(3,22,32,.66),rgba(3,22,32,0) 62%);transition:opacity .6s}
 h1{margin:0 0 6px;font-size:clamp(26px,7.5vmin,46px);font-weight:700;letter-spacing:-.02em}
 #menu p{margin:3px 0;font-size:clamp(13px,3.7vmin,17px);line-height:1.5;opacity:.92}
+#spots{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
+#spots button{min-height:48px;padding:7px 14px;border:1.5px solid rgba(255,255,255,.5);border-radius:8px;background:rgba(6,34,46,.34);color:#fff;text-align:left;font-family:inherit;cursor:pointer}
+#spots b{display:block;font-size:15px;line-height:1.35}#spots span{display:block;font-size:12px;line-height:1.35;opacity:.86}
+#spots button[aria-pressed=true]{background:#fff;color:#0b2a3a;border-color:#fff}#spots button:focus-visible{outline:3px solid #ffb35c;outline-offset:2px}
+#menu #note:empty{display:none}
+#back{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));min-width:44px;min-height:44px;padding:0 12px;border:0;background:none;color:#fff;font:500 13px/1 inherit;font-family:inherit;opacity:.75;text-shadow:0 1px 3px rgba(0,20,30,.6);cursor:pointer;display:none}
+#back:focus-visible{outline:2px solid #ffb35c}#game.play #back{display:block}#dbg{margin-top:44px}
 #start{align-self:flex-start;margin-top:14px;min-height:48px;padding:0 30px;border:0;border-radius:8px;background:#fff;color:#0b2a3a;font:600 17px/1 inherit;font-family:inherit;cursor:pointer}
 #start:focus-visible{outline:3px solid #ffb35c;outline-offset:3px}
 #snd{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-width:44px;min-height:44px;padding:0 12px;border:0;background:none;color:#fff;font:500 13px/1 inherit;font-family:inherit;opacity:.75;text-shadow:0 1px 3px rgba(0,20,30,.6);cursor:pointer}
@@ -31,10 +38,11 @@ h1{margin:0 0 6px;font-size:clamp(26px,7.5vmin,46px);font-weight:700;letter-spac
 </style>
 </head>
 <body><div id="game"><canvas id="c"></canvas><div id="fade"></div><div id="ring"></div><div id="dot"></div><div id="dbg"></div>
-<div id="menu"><h1>하와이 서핑</h1><p id="help"></p><button id="start" disabled>불러오는 중</button>
+<div id="menu"><h1>하와이 서핑</h1><div id="spots" role="group" aria-label="서핑 스팟"></div><p id="help"></p><p id="note" role="status"></p><button id="start" disabled>불러오는 중</button>
 <div id="cred">지형·항공사진 USDA, USGS The National Map, Terrain Tiles · 건물 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자<br>하늘 Poly Haven (CC0) · 인물 Microsoft Rocketbox (MIT)</div></div>
 <button id="go" type="button">가속</button>
 <button id="snd" type="button"></button>
+<button id="back" type="button">스팟 선택</button>
 <div id="err"></div></div>
 <script>
 // 오래된 브라우저이거나 파일을 못 받으면 빈 화면 대신 안내를 보여준다

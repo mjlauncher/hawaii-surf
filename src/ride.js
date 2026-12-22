@@ -2,6 +2,7 @@
 import { C, clamp, mix, ss, face, faceLen, params, barrelLen } from './wave.js';
 const G = 9.8, D = Math.PI / 180;
 const f0 = {}, f1 = {}, f2 = {};
+export const RIDE = { H: [3.1, 0.75, 0.3], tubeH: 4.3, cyc: 34, tube: [24, 27, 31, 33], home: 12, deep: -8, peel: 9, speed: 1 }; // 스팟 설정(spots.js)으로 바뀐다
 export class Ride {
   constructor() { this.time = 0; this.curlX = 0; this.H = 3; this.stats = { air: 0, wipe: 0, tube: 0, best: 0 }; this.events = []; this.reset(); }
   reset() {
@@ -19,11 +20,11 @@ export class Ride {
   }
   update(dt, input) {
     this.time += dt; const T = this.time;
-    // 파도 크기와 깨지는 속도는 천천히 변한다. 약 34초마다 배럴 구간이 온다.
-    this.H = 3.1 + 0.75 * Math.sin(T * 0.13) + 0.3 * Math.sin(T * 0.31 + 1);
-    const cyc = T % 34, tubeCall = ss(24, 27, cyc) * (1 - ss(31, 33, cyc)), home = mix(12, -8, tubeCall);
-    this.H += (4.3 - this.H) * 0.8 * ss(21, 26, cyc) * (1 - ss(31, 34, cyc));
-    const peel = clamp(9 + (this.s - home) * 0.55, 3, 17); this.peel = peel; this.curlX += peel * dt;
+    // 파도 크기와 깨지는 속도는 천천히 변한다. 일정한 간격으로 배럴 구간이 온다.
+    const g = RIDE, [t0, t1, t2, t3] = g.tube; this.H = g.H[0] + g.H[1] * Math.sin(T * 0.13) + g.H[2] * Math.sin(T * 0.31 + 1);
+    const cyc = T % g.cyc, tubeCall = ss(t0, t1, cyc) * (1 - ss(t2, t3, cyc)), home = mix(g.home, g.deep, tubeCall); this.cyc = cyc;
+    this.H += (g.tubeH - this.H) * 0.8 * ss(t0 - 3, t1 - 1, cyc) * (1 - ss(t2, t3 + 1, cyc));
+    const peel = clamp(g.peel + (this.s - home) * 0.55, 3, 17); this.peel = peel; this.curlX += peel * dt;
     this.steer += (clamp(input.x, -1, 1) - this.steer) * Math.min(1, dt * 11);
     this.charge = clamp(this.charge + (input.boost ? dt * 1.6 : -dt * 1.2), 0, 1); this.grace -= dt;
 
@@ -34,7 +35,7 @@ export class Ride {
       this.psi += clamp((tgt - this.psi) * 7, -4.2, 4.2) * dt; this.turn += ((this.psi - old) / dt - this.turn) * Math.min(1, dt * 9);
       this.frame();
       const c = Math.cos(this.psi), q = Math.sin(this.psi), dy = this.along[1] * c + this.up[1] * q;
-      const goal = 9.6 + 4.8 * this.charge;
+      const goal = (9.6 + 4.8 * this.charge) * g.speed;
       this.V += (-G * dy * 0.62 + (goal - this.V) * (this.V > goal ? 0.55 : 1.1)) * dt; this.V = clamp(this.V, 4.5, 19);
       this.s += (this.V * c * this.along[0] - peel) * dt; this.p -= this.V * q / this.Lp * dt;
       if (this.p > 0.82) this.p -= (this.p - 0.82) * 4.5 * dt * C / this.Lp;          // 앞바다로 나가면 파도가 따라와 다시 태운다

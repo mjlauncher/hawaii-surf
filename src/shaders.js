@@ -1,17 +1,18 @@
 // 바다·하늘 셰이더
 export const common = /* glsl */`
-uniform vec3 uSun; uniform vec3 uSunCol; uniform sampler2D tSky;
+uniform vec3 uSun; uniform vec3 uSunCol; uniform sampler2D tSky; uniform float uFlip;
 // 하늘 사진에서 방향 d 의 색. 사진 속 태양 높이(48도)를 게임의 태양 높이(32도)에 맞춘다
 vec3 skyAt(vec3 d, float lod){
   float e = asin(clamp(d.y, 0., 1.))*.63662; e += .183*smoothstep(0., .4, e)*(1. - smoothstep(.45, 1., e));
-  vec2 uv = vec2(atan(d.z, d.x)*.1591549 + .5033, max(e, .003 + .0005*exp2(lod)));
+  float sa = atan(uSun.z, uSun.x), az = sa + uFlip*(atan(d.z, d.x) - sa);   // uFlip = -1 이면 태양을 축으로 구름을 좌우로 뒤집는다
+  vec2 uv = vec2(az*.1591549 + .5033, max(e, .003 + .0005*exp2(lod)));
   vec3 c = textureLod(tSky, uv, lod).rgb; return pow(c, vec3(2.4))*5.*vec3(.84, 1., 1.10);
 }
 vec3 hazeAt(vec3 d){ vec3 c = skyAt(normalize(vec3(d.x, .05, d.z)), 7.); float a = max(dot(normalize(vec3(d.x, .0, d.z)), normalize(vec3(uSun.x, 0., uSun.z))), 0.); return c*(1.05 + .35*pow(a, 6.)) + uSunCol*.05*pow(a, 12.); }
 `;
 
 export const oceanVert = /* glsl */`
-attribute float aSeg; attribute float aT;
+attribute float aSeg; attribute float aT; uniform vec4 uS1, uS2;   // (Lb, st, h0, h1), (thr, wd, lip, hmin)
 uniform float uH, uTime, uCurlX, uCt; uniform sampler2D tRip;
 varying vec3 vPos, vN; varying vec2 vMat; varying float vFoam, vThin, vShade, vWhite, vFace, vThick;
 const float PI = 3.14159265; const float K = 6.2831853 / 240.0;
@@ -29,29 +30,29 @@ float lump(float X, float N){
 }
 // 단면 곡선: seg 0 뒷면, 1 립 윗면, 2 립 아랫면, 3 앞면, 4 앞바다.  반환 (s, y, n), mat = 물 무늬 좌표
 vec3 prof(float seg, float t, float s, out float mat){
-  float H = uH*mix(1., .4, sst(35., 170., s));
-  float k = pow(1. - sst(3., 42., s), 1.5), Lb = 3.*uH;
+  float H = uH*mix(1., uS2.w, sst(uS1.z, uS1.w, s));
+  float k = pow(1. - sst(3., uS1.y, s), 1.5), Lb = uS1.x*uH;
   float u = clamp(-s/Lb, 0., 1.), m = sst(Lb, Lb + 1.6*uH, -s);
   float Hm = H*mix(.68, .4, sst(20., 120., -s));
   float nr = 1. - sst(-1., 9., s), PHI = mix(.12, 1., nr), kt = k*mix(mix(.45, 1., sst(0., .4, t)), 1., nr);
-  float d = .09*H*k*(1. - sst(-4., 1., s)), Hd = H - d, L = mix(3.5, 1.75, k)*H, n, y, att = .3, fade = 1.;
+  float d = uS2.z*H*k*(1. - sst(-4., 1., s)), Hd = H - d, L = mix(3.5, 1.75, k)*H, n, y, att = .3, fade = 1.;
   if (seg < .5) {
     float r = .6*(exp(9.5*t) - 1.); n = -r;
     y = mix(H*exp(-pow(r/(2.6*H), 2.)), Hm*exp(-pow(r/(3.*H), 2.)), m); mat = -r;
     att = mix(.3, 1., sst(4., 25., r)); fade = 1. - sst(250., 900., r);
   } else if (seg < 2.5) {
     bool top = seg < 1.5; float w = top ? t : 1. - t, a = u*w;
-    n = mix(1.3*H*a, .35*H*w + (top ? 0. : .02*t), m);
+    n = mix(uS2.x*H*a, .35*H*w + (top ? 0. : .02*t), m);
     y = mix(H - .95*H*a*a + .1*H*a - (top ? 0. : d*(1. - w*w*w*w)), Hm*(1. - .1*w*w) - (top ? 0. : .02*t), m);
     mat = 1.4*H*a;
   } else if (seg < 3.5) {
     float c = .5 + .5*cos(PI*t), ph = mix(-PHI, PI*.5, t);
-    n = mix(3.2*H*t, 1.1*H*(cos(PHI) - cos(ph)), kt);
+    n = mix(3.2*H*t, uS2.y*H*(cos(PHI) - cos(ph)), kt);
     y = mix(Hd*c, Hd*(1. - sin(ph))/(1. + sin(PHI)), kt);
     n = mix(n, .35*H + 1.1*H*t, m); y = mix(y, Hm*.88*pow(c, .8), m); mat = t*L;
   } else {
     float r = .6*(exp(9.5*t) - 1.);
-    n = mix(mix(3.2*H, 1.1*H*cos(PHI), k), 1.45*H, m) + r; y = 0.; mat = L + r;
+    n = mix(mix(3.2*H, uS2.y*H*cos(PHI), k), 1.45*H, m) + r; y = 0.; mat = L + r;
     att = mix(.3, 1., sst(2., 18., r)); fade = 1. - sst(250., 900., r);
   }
   float X = s + uCurlX, N = mat + uCt, sf = 1. - sst(300., 1200., abs(s));
@@ -72,8 +73,8 @@ void main(){
   vPos = vec3(P.x, P.y, -P.z);
   vMat = vec2(s + uCurlX, mat + uCt);
 
-  float H = uH*mix(1., .4, sst(35., 170., s)), Lb = 3.*uH, m = sst(Lb, Lb + 1.6*uH, -s), u = clamp(-s/Lb, 0., 1.);
-  float k = 1. - sst(3., 42., s), f = 0., old = exp(-max(-s - Lb, 0.)/90.);
+  float H = uH*mix(1., uS2.w, sst(uS1.z, uS1.w, s)), Lb = uS1.x*uH, m = sst(Lb, Lb + 1.6*uH, -s), u = clamp(-s/Lb, 0., 1.);
+  float k = 1. - sst(3., uS1.y, s), f = 0., old = exp(-max(-s - Lb, 0.)/90.);
   if (aSeg < .5) { float r = -mat, bk = sst(2., 18., -s); f = max(max(m*exp(-r/(5.*H)), bk*.62*exp(-r/34.))*old, (1. - sst(0., 14., s))*step(-14., s)*.5*exp(-r/.5)); }
   else if (aSeg < 2.5) { float w = aSeg < 1.5 ? aT : 1. - aT; f = max(m, sst(.45, 1., w)*sst(0., .3, u)*(aSeg < 1.5 ? .95 : .52) + (aSeg < 1.5 ? .28 : .12)*u); f = max(f, .5*(1. - sst(0., 14., s))); }
   else if (aSeg < 3.5) { f = max(m, k*(.13 + .20*(1. - sst(-3., 12., s)))*(1. - .3*aT)); f = max(f, (1. - sst(0., 12., s))*.6*exp(-aT*22.)); f = max(f, sst(.6, 1., u)*aT*.9); }
@@ -90,7 +91,7 @@ void main(){
 export const oceanFrag = /* glsl */`
 precision highp float;
 varying vec3 vPos, vN; varying vec2 vMat; varying float vFoam, vThin, vShade, vWhite, vFace, vThick;
-uniform sampler2D tRip, tFoam; uniform float uTime, uH; uniform vec3 uB0, uB1, uBd, uBf;
+uniform sampler2D tRip, tFoam; uniform float uTime, uH; uniform vec4 uS1, uS2, uLag; uniform vec3 uDeep, uShal; uniform vec3 uB0, uB1, uBd, uBf;
 ${common}
 vec4 rip(vec2 uv){ vec4 t = texture2D(tRip, uv); vec2 s = (t.rg*2. - 1.)*3.; return vec4(s, t.b, max(t.a*8. - dot(s, s), 0.)*.5); }
 // 물 위의 점 p 에서 d 방향으로 볼 때 선분 a-b(몸, 보드)에 가려지는 정도
@@ -121,15 +122,15 @@ void main(){
     sh = max(occ(vPos, uSun, uB0, uB1, .15, 1.), occ(vPos, uSun, b0, b1, .17, 1.)); vec3 Rs = normalize(reflect(-V, normalize(N - (T1*d.x + T2*d.y)*.6)));
     rf = max(occ(vPos, Rs, uB0, uB1, .13, .9), occ(vPos, Rs, b0, b1, .15, .9)); }
   // 파도가 햇빛을 가리는 그늘: 해가 파도 뒤에 있어 앞면과 바닥은 그늘지고, 빛은 물을 통과해 들어온다
-  float bx = max(vPos.x - 10., 0.)/30., sn = -vPos.z + (sqrt(1. + bx*bx) - 1.)*10., sx = vPos.x + max(sn, 0.)*uSun.x/uSun.z, crest = uH*mix(1., .4, smoothstep(35., 170., sx))*mix(1., .66, smoothstep(3.*uH, 4.6*uH, -sx));
+  float bx = max(vPos.x - 10., 0.)/30., sn = -vPos.z + (sqrt(1. + bx*bx) - 1.)*10., sx = vPos.x + max(sn, 0.)*uSun.x/uSun.z, crest = uH*mix(1., uS2.w, smoothstep(uS1.z, uS1.w, sx))*mix(1., .66, smoothstep(uS1.x*uH, (uS1.x + 1.6)*uH, -sx));
   float open_ = smoothstep(-1.0, 1.3, vPos.y + sn*uSun.y/uSun.z - crest*.97 + (a.z - .5)*1.6 + (b.z - .5));
   open_ = max(open_, (1. - smoothstep(-.4, .3, sn))*max(smoothstep(-.05, .25, N.z), 1. - smoothstep(-1.4*uH, -uH, sn)));
   sh *= smoothstep(-.05, .35, dot(N, uSun))*.8 + .2;
   float lit = vShade*(1. - .8*sh)*mix(.12, 1., open_);
   // 물속 색: 두께에 따라 붉은빛부터 사라지는 실제 흡수를 흉내낸다
-  vec3 amb = vec3(.36, .50, .66); float lagoon = smoothstep(6., 260., -vPos.z);
+  vec3 amb = vec3(.36, .50, .66); float lagoon = smoothstep(uLag.x, uLag.y, -vPos.z);
   float patchy = texture2D(tFoam, M/240.*2.).g;
-  vec3 scat = mix(vec3(.0045, .058, .086), vec3(.016, .195, .205), clamp(lagoon*(.50 + .8*patchy) + .14*patchy, 0., 1.));
+  vec3 scat = mix(uDeep, uShal, clamp(lagoon*(.50 + .8*patchy) + .14*patchy, 0., 1.));
   vec3 body = scat*(amb*1.1 + uSunCol*.55*max(dot(N, uSun)*.5 + .5, 0.)*lit);
   vec3 sH = normalize(vec3(uSun.x, .10, uSun.z)); float back = max(dot(-V, sH), 0.);
   float grain = st.x*.5 + st2.x*.5 + c.x*.35 + b.x*.3, tk = vThick*max(1. + (.20*grain + .5*(st2.b - .5))*vFace + .4*(a.z - .5), .3) + .12*abs(st.x) + .25;
@@ -144,12 +145,13 @@ void main(){
   // 태양 반짝임
   vec3 Hh = normalize(V + uSun); float nh = clamp(dot(Nd, Hh), 0., 1.), a2 = 2.*var + .0009 + .05*smoothstep(150., 2500., dist), den = nh*nh*(a2 - 1.) + 1.;
   float spec = a2/(3.1416*den*den)*(.02 + .98*pow(1. - clamp(dot(V, Hh), 0., 1.), 5.))*.25/max(max(dot(Nd, uSun), .0), NV + .05);
-  col += uSunCol*min(spec, 14.)*lit*open_*step(0., dot(Nd, uSun))*(1. - below*.5);
+  col += uSunCol*min(spec, mix(14., 1.6, smoothstep(40., 500., dist)))*lit*open_*step(0., dot(Nd, uSun))*(1. - below*.5);
 
   // 거품
   vec2 wp = (vec2(texture2D(tFoam, M/20.).g, texture2D(tFoam, M.yx/20. + .37).g) - .5)*.9;
   float f1 = mix(texture2D(tFoam, (M + wp)/5.).r, texture2D(tFoam, vec2((M.x + wp.x)/4., M.y/20.)).r, vFace), lace = texture2D(tFoam, vec2((M.x + wp.x*.5)/1.5, (M.y + wp.y*.5)/mix(1.5, 5., step(.5, vFace)))).r, f2 = texture2D(tFoam, (M.yx + wp)/12. + .013).r, big = texture2D(tFoam, M/40.).g;
   float tex = f1*.46 + f2*.36 + lace*.18, cov = vFoam*mix(.45, 1.25, big);
+  if (uLag.z > 0.) { float q = -vPos.z + 26.*(big - .5), g = smoothstep(46., 118., q)*(1. - smoothstep(420., 900., abs(vPos.x - 120.))), l = pow(.5 + .5*sin(q*.150 - T*.62 + 5.*texture2D(tFoam, M/160.).g), 3.); cov = max(cov, uLag.z*g*(.26 + .74*l)*smoothstep(.1, .5, big + .18)); }
   float foam = smoothstep(1. - cov, 1.30 - cov*.95, tex + .08)*step(.01, cov);
   foam *= mix(.22 + .78*smoothstep(.3, .8, lace), 1., smoothstep(.6, 1., cov));
   float film = smoothstep(1.05 - cov, 1.9 - cov, tex + .35)*.34*step(.01, cov);     // 얇게 남은 하얀 막

@@ -10,6 +10,6 @@ export async function createSky(renderer, U) {
       ${env ? 'c=mix(c,vec3(.02,.13,.16)*1.5,smoothstep(.01,-.08,d.y));' : 'c+=uSunCol*(smoothstep(.99985,.99996,a)*60.+pow(a,2600.)*3.+pow(a,260.)*.35+pow(a,28.)*.07); c=mix(c,hazeAt(d),exp(-max(d.y,0.)*26.)*.55);'} gl_FragColor=vec4(c,1.); }` });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat(false)); dome.frustumCulled = false; dome.renderOrder = 5;
   const es = new THREE.Scene(), ed = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), mat(true)); es.add(ed);
-  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(es, 0.02, 0.1, 100).texture; pm.dispose();
-  return { dome, env };
+  let rt; const light = () => { const pm = new THREE.PMREMGenerator(renderer), old = rt; rt = pm.fromScene(es, 0.02, 0.1, 100); pm.dispose(); old?.dispose(); return rt.texture; }; // 스팟마다 하늘이 달라지면 다시 만든다
+  return { dome, light };
 }
