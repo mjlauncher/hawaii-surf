@@ -11,7 +11,7 @@ if (save.day && !(save.day.n > 0 && save.day.run > 0)) delete save.day;
 for (const k of ['rides', 'tube', 'air']) save[k] = +save[k] || 0; // 저장이 망가졌어도 게임은 열린다
 // 서핑 일지: 탄 파도 수, 시간, 거리, 가장 길게 탄 시간, 대회 우승 수, 성공한 기술 횟수, 가장 좋았던 파도 다섯 개
 if (!save.log || typeof save.log !== 'object' || Array.isArray(save.log)) save.log = {}; for (const k of ['waves', 'sec', 'dist', 'long', 'wins']) save.log[k] = +save.log[k] || 0; if (!save.log.tricks || typeof save.log.tricks !== 'object') save.log.tricks = {}; if (!Array.isArray(save.log.top)) save.log.top = []; save.log.top = save.log.top.filter(o => o && o.sc > 0).slice(0, 5);
-export const TRICKS = { top: '톱 턴', cut: '컷백', lip: '오프더립', round: '라운드하우스', slide: '테일 슬라이드', float: '플로터', tube: '배럴', air0: '에어', air180: '에어 리버스', air360: '에어 360', air540: '에어 540', air720: '에어 720', grab: '보드 잡기' };
+export const TRICKS = { top: '톱 턴', cut: '컷백', lip: '오프더립', round: '라운드하우스', slide: '테일 슬라이드', float: '플로터', tube: '배럴', air0: '에어', air180: '에어 리버스', air360: '에어 360', air540: '에어 540', air720: '에어 720', air900: '에어 900', grab: '보드 잡기' };
 export const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 
 // 도전 과제. 어느 모드에서든 달성된다. t(이벤트, 파도 기록, 판) → 참이면 달성
@@ -20,7 +20,7 @@ const has = (w, k) => w.list.some(e => e.key.startsWith(k));
 export const MISSIONS = {
   waikiki: [
     ['cut', '컷백 성공하기', (e) => e.key === 'cut' || e.key === 'round'], ['lip', '가속을 떼고 꼭대기를 치고 내려오기', (e) => e.key === 'lip' || e.key === 'slide'],
-    ['combo', '기술 5개를 끊지 않고 잇기', (e) => e.chain >= 5], ['air', '1.5m 넘게 점프해 착지하기', (e) => e.height >= 1.5], ['score5', '파도 하나로 5점 받기', (e, w) => w.score >= 5], ['cup', '와이키키 대회 우승', (e, w, g) => g?.won], ['sunset', '노을 속에서 4점 넘는 파도 타기', (e, w, x, g) => g.when === 'dusk' && w.score >= 4],
+    ['combo', '기술 5개를 끊지 않고 잇기', (e) => e.chain >= 5], ['air', '3m 넘게 점프해 착지하기', (e) => e.height >= 3], ['score5', '파도 하나로 5점 받기', (e, w) => w.score >= 5], ['cup', '와이키키 대회 우승', (e, w, g) => g?.won], ['sunset', '노을 속에서 4점 넘는 파도 타기', (e, w, x, g) => g.when === 'dusk' && w.score >= 4],
   ],
   pipeline: [
     ['tube2', '배럴 안에서 2초 버티고 나오기', (e) => e.tube >= 2], ['round', '컷백 뒤 바로 꼭대기 치기(라운드하우스)', (e) => e.key === 'round'],
@@ -28,7 +28,7 @@ export const MISSIONS = {
   ],
   hanalei: [
     ['long', '넘어지지 않고 60초 타기', (e, w, g) => e.key === 'ride' && e.sec >= 60], ['five', '한 파도에서 서로 다른 기술 5가지', (e, w) => Object.keys(w.count).length >= 5],
-    ['a360', '360도 회전 착지', (e) => e.rot >= 360], ['grab', '공중에서 가속을 다시 눌러 보드 잡기', (e) => /^air\d+g/.test(e.key)], ['score8', '파도 하나로 7.5점 받기', (e, w) => w.score >= 7.5], ['cup', '하날레이 대회 우승', (e, w, g) => g?.won], ['bow', '아침 무지개를 배경으로 1m 넘게 점프하기', (e, w, x, g) => g.when === 'dawn' && e.height >= 1],
+    ['a360', '360도 회전 착지', (e) => e.rot >= 360], ['grab', '공중에서 가속을 다시 눌러 보드 잡기', (e) => /^air\d+g/.test(e.key)], ['score8', '파도 하나로 7.5점 받기', (e, w) => w.score >= 7.5], ['cup', '하날레이 대회 우승', (e, w, g) => g?.won], ['bow', '아침 무지개를 배경으로 2.5m 넘게 점프하기', (e, w, x, g) => g.when === 'dawn' && e.height >= 2.5],
   ],
 };
 // 한꺼번에 다 달성되지 않도록 앞에서부터 두 개씩만 열어 두고, 파도 하나에 하나씩만 인정한다(대회 우승은 늘 열려 있다)

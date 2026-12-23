@@ -46,7 +46,7 @@ export class Judge {
     for (const e of events) {
       if (e.type === 'lip') { this.lipAt = this.t; this.lipV = e.v; }
       if (e.type === 'launch') { this.airIn = mix(0.25, 1, this.turnIn); this.upAt = -9; this.cut = null; }
-      if (e.type === 'land' && !e.bad) { const rot = Math.min(e.rot, 900); if (e.height > 0.25 || rot) out.push(this.give(r, 'air' + rot + (e.grab ? 'g' : ''), (e.grab ? (e.grab === 2 ? '뮤트 ' : '인디 ') : '') + (AIR[rot] || AIR[900]), 0.45 + 0.95 * e.height + rot / 180 * 1.25 + (e.grab ? 0.6 : 0) + (e.clean ? 0.3 : 0), { size: this.airIn ?? 1, height: e.height, rot, air: e.air, big: e.height > 1.6 || rot >= 360 })); this.upAt = -9; }
+      if (e.type === 'land' && !e.bad) { const rot = Math.min(e.rot, 900); if (e.height > 0.25 || rot) out.push(this.give(r, 'air' + rot + (e.grab ? 'g' : ''), (e.grab ? (e.grab === 2 ? '뮤트 ' : '인디 ') : '') + (AIR[rot] || AIR[900]), 0.45 + 0.58 * e.height + rot / 180 * 0.88 + (e.grab ? 0.6 : 0) + (e.clean ? 0.3 : 0), { size: this.airIn ?? 1, height: e.height, rot, air: e.air, big: e.height > 3.2 || rot >= 360 })); this.upAt = -9; }
       if (e.type === 'wipe' && this.tubeT > 0) { this.base += 0.35 * this.tubeT; this.tubeT = this.tubeQ = 0; }
     }
     return out;

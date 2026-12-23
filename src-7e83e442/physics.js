@@ -8,7 +8,7 @@
 //   · 레일·핀     : 옆으로 미끄러지는 속도를 없애는 힘. 하중과 기울기로 정해지는 한계를 넘으면 테일이 미끄러진다.
 //  보드가 도는 것은 이 레일 힘이 속도 방향을 바꾸기 때문이라, 빠를수록 크게 돌고 느릴수록 작게 돈다.
 import { C, W, clamp, mix, ss, face, faceLen, params, barrelLen, bend, surfaceY } from './wave.js';
-const G = 9.81, D = Math.PI / 180, H120 = 1 / 120;
+const G = 9.81, GA = 6.0, /* 공중에서만 쓰는 중력. 실제보다 약하게 해서 높이 오래 뜨고 기술을 넣을 시간을 준다 */ D = Math.PI / 180, H120 = 1 / 120;
 const f0 = {}, f1 = {}, f2 = {}, f3 = {};
 export const RIDE = { H: [3.1, 0.75, 0.3], tubeH: 4.3, cyc: 34, tube: [24, 27, 31, 33], home: 12, deep: -8, peel: 9, speed: 1 }; // 스팟 설정(spots.js)으로 바뀐다
 // 보드 특성 (boards.js 가 바꾼다). grip 레일 한계, turn 회전 속도, drag 저항, pump 가속, pop 점프, hold 안정감
@@ -35,7 +35,7 @@ export class Ride {
   reset(take = true) {
     this.over = false; this.ebb = 0;
     Object.assign(this, { mode: take ? 'take' : 'face', s: take ? 15 : 13, p: take ? 0.05 : 0.4, psi: -0.3, om: 0, va: take ? 4 : 10, vu: 0, V: take ? 4 : 10, turn: 0, steer: 0, charge: 0, fLat: 0, snapT: 0, tired: false,
-      vs: 0, vy: 0, vn: 0, y: 0, n: 0, yaw: 0, spin: 0, airT: 0, wipeT: 0, takeT: 0, tube: 0, grace: 2.5, N: G, aLat: 0, aFor: 0, slip: 0, wob: 0, press: 0, pumpT: 0, grab: 0, grabbed: 0, lazy: 0, sink: 0, jy: 0, jn: 0, height: 0, inTube: false, impact: 0 });
+      vs: 0, vy: 0, vn: 0, y: 0, y0: 0, n: 0, yaw: 0, spin: 0, airT: 0, wipeT: 0, takeT: 0, tube: 0, grace: 2.5, N: G, aLat: 0, aFor: 0, slip: 0, wob: 0, press: 0, pumpT: 0, grab: 0, grabbed: 0, lazy: 0, sink: 0, jy: 0, jn: 0, height: 0, inTube: false, impact: 0 });
     this.frame();
   }
   // 현재 위치의 표면 좌표축: along(진행), up(파도 위쪽), nrm(수면 바깥) — 모두 (s, y, n)
@@ -131,25 +131,25 @@ export class Ride {
   launch(input) {
     const A = this.along, U = this.up, N = this.nrm, pop = (1.1 + 3.1 * this.charge) * BOARD.pop, k = params(this.H, this.s).k;
     this.mode = 'air'; this.jy = this.jn = 0; this.airT = 0; this.yaw = 0; this.spin = 0; this.armed = false; this.tube = 0; this.inTube = false; this.grab = 0; this.grabbed = 0; this.free = false; this.airN = (this.airN || 0) + 1; this.kick = k < 0.30 && !input.boost;
-    this.vs = Math.max(this.va * A[0], 6.8); const up = Math.max(this.va * A[1] + this.vu * U[1] + pop, 2.6); this.vy = up < 4.6 ? up : 4.6 + 1.9 * (1 - Math.exp((4.6 - up) / 1.9)); // 실제 선수의 점프 높이(약 2m)를 넘지 않게 부드럽게 눌러 준다
+    this.vs = Math.max(this.va * A[0], 6.8); const up = Math.max(this.va * A[1] + this.vu * U[1] + pop, 2.6); this.ga = this.kick ? G : GA; this.vy = this.kick ? Math.min(up, 6.5) : up < 5.4 ? up : 5.4 + 1.6 * ss(5, 14, up); // 빠르게 치고 오를수록 높이 뜬다(약 2.4~4m)
     this.vn = this.va * A[2] + this.vu * U[2] + N[2] * pop * 0.4;
     this.y = this.y0 = this.pos[1]; this.n = this.pos[2]; this.height = 0; this.psi0 = this.psi; this.charge = 0; this.lp = mix(0.36, 0.5, ss(0.25, 1, front(this.H, this.s, this.y, 99) - this.n)); this.plan(); this.stats.air++; this.events.push({ type: 'launch', v: this.vy, kick: this.kick });
   }
   // 앞으로의 착지점을 예측해, 바람과 몸짓으로 낼 수 있는 만큼만 옆으로 밀어 준다
-  plan() { let T = this.landT || 1; const lp = this.lp || 0.36; for (let i = 0; i < 4; i++) { face(this.H, clamp(this.s + (this.vs - this.peel) * T, -20, 60), lp, f1); T = clamp((this.vy + Math.sqrt(this.vy * this.vy + 2 * G * Math.max(this.y - f1.y, 0))) / G, 0.05, 2.6); } this.landT = T + (this.mode === 'air' ? this.airT : 0); this.tn = f1.n; this.left = T;
+  plan() { let T = this.landT || 1; const lp = this.lp || 0.36, g = this.ga || GA; for (let i = 0; i < 4; i++) { face(this.H, clamp(this.s + (this.vs - this.peel) * T, -20, 60), lp, f1); T = clamp((this.vy + Math.sqrt(Math.max(this.vy * this.vy + 2 * g * (this.y - f1.y), 0))) / g, 0.05, 4); } this.landT = T + (this.mode === 'air' ? this.airT : 0); this.tn = f1.n; this.left = T;
     { const s = f1.s, y = f1.y, n = f1.n; face(this.H, s, lp + 0.03, f2); const a = y - f2.y, b = n - f2.n, l = Math.hypot(a, b) || 1; this.lup = [0, a / l, b / l]; this.lnrm = [0, -b / l, a / l]; } } // 내릴 자리의 기울기: 착지 전에 보드를 여기에 맞춘다
   air(dt, input) {
     if (this.kick && this.over) { this.y = Math.max(this.y, surfaceY(this.H, this.s, this.n) + 0.1); this.vy = 0; this.pos = [this.s, this.y, this.n]; return; } // 파도를 넘어간 뒤에는 물에 떠서 기다린다
     this.airT += dt; this.plan(); const T = Math.max(this.left, 0.12), need = this.kick ? (-4.5 - this.vn) * 3 : 2 * (this.tn - this.n - this.vn * T) / (T * T); this.vn += clamp(need, -26, 26) * dt;
     if (!this.kick) { const gap = front(this.H, this.s, this.y - (this.vy > 0 ? 0.1 : 2.2), this.y + (this.vy > 0 ? 1.7 : 0.9)) + (this.vy > 0 ? 0.35 : 0.2) - this.n; if (gap > 0) this.vn += clamp(gap * 200 - this.vn * 24, 0, 170) * dt; } // 앞으로 휘어 넘어가는 물벽을 피해 바깥으로 돌아 오른다
     if (!this.kick) { const lag = 1.6 - (this.s + (this.vs - this.peel) * T); if (lag > 0) this.vs += Math.min(lag / T * 5, 30) * dt; } // 립 뒤로 떨어지지 않게 앞으로 뻗는다
-    this.vs += -0.010 * this.vs * Math.abs(this.vs) * dt * 0.3; this.vy -= (G + 0.006 * this.vy * Math.abs(this.vy)) * dt;
+    this.vs += -0.010 * this.vs * Math.abs(this.vs) * dt * 0.3; this.vy -= (this.ga + 0.006 * this.vy * Math.abs(this.vy)) * dt;
     this.s += (this.vs - this.peel) * dt; this.y += this.vy * dt; this.n += this.vn * dt; this.height = Math.max(this.height, this.y - this.y0); this.stats.best = Math.max(this.stats.best, this.height);
     if (Math.abs(input.x) < 0.2) this.armed = true; // 뜬 뒤 다시 밀어야 회전
     if (!input.boost) this.free = true; this.grab += ((input.boost && this.free && this.airT > 0.12 && this.left > 0.16 ? 1 : 0) - this.grab) * Math.min(1, dt * 12);
     // 회전: 몸을 말면(잡기) 관성이 작아져 빨라진다. 착지 직전에는 보드를 진행 방향으로 맞춰 준다
-    const go = this.armed && Math.abs(this.steer) > 0.25, near = Math.round(this.yaw / Math.PI) * Math.PI, sp = go ? this.steer * (7.8 + 2.2 * this.grab) : clamp((near - this.yaw) * 6, -5, 5) * mix(0.4, 1, this.assist);
-    this.spin += (sp - this.spin) * Math.min(1, dt * 9); this.yaw += this.spin * dt; this.V = Math.hypot(this.vs, this.vy); this.turn += (0 - this.turn) * Math.min(1, dt * 5); this.aLat *= Math.exp(-dt * 5); this.fLat *= Math.exp(-dt * 6); this.N += (0 - this.N) * Math.min(1, dt * 12);
+    const go = this.armed && Math.abs(this.steer) > 0.25, near = Math.round(this.yaw / Math.PI) * Math.PI, sp = go ? this.steer * (6.2 + 1.8 * this.grab) : clamp((near - this.yaw) * 7, -6.5, 6.5) * mix(0.4, 1, this.assist);
+    this.spin += (sp - this.spin) * Math.min(1, dt * (go ? 9 : 15)); this.yaw += this.spin * dt; this.V = Math.hypot(this.vs, this.vy); this.turn += (0 - this.turn) * Math.min(1, dt * 5); this.aLat *= Math.exp(-dt * 5); this.fLat *= Math.exp(-dt * 6); this.N += (0 - this.N) * Math.min(1, dt * 12);
     this.pos = [this.s, this.y, this.n];
     if (this.kick) { if (this.airT > 1.25 || (this.vy < 0 && this.y < surfaceY(this.H, this.s, this.n))) { if (!this.over) { this.over = true; this.events.push({ type: 'kick' }); if (!this.hold) this.reset(); } } return; } // 파도를 넘어 빠져나간다
     if (this.vy < 0 && this.airT > 0.18) { const b = this.n - bend(this.s); let pr = locate(this.H, this.s, Math.max(this.n, bend(this.s) + 0.02)); face(this.H, this.s, pr, f2); let hit = this.y <= f2.y + 0.02;

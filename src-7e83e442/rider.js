@@ -56,7 +56,7 @@ export function createRider(surfer) {
     surfer.pose({ w, lean, load, pump, pumpT: r.pumpT, impact: r.impact, wob: r.wob, tip: tp, prone, stroke, push, grab: r.mode === 'air' ? r.grab : 0, mute: R.mute, cheer: R.cheer, claim: joy > 0.25 && R.claim > 0 ? Math.min(1, R.claim * 2) : 0, t: r.time, look }, first ? 1 : dt);
     root.updateMatrixWorld(true);
     { // 머리가 물벽에 묻히지 않게 몸을 벽 반대쪽으로 숙인다
-      let c = 9; if ((r.mode === 'face' || (r.mode === 'air' && !r.kick && r.vy < 1.5)) && r.s < 14) { hp.copy(surfer.B['_Head'].P).multiplyScalar(0.01).applyMatrix4(root.matrixWorld); c = gapTo(r.H, hp, off); const k = Math.min(1, dt * 12); dz += (off.y * rt.y + off.z * rt.z - dz) * k; dx += (off.y * fw.y + off.z * fw.z - dx) * k; } R.gap = c;
+      let c = 9; if ((r.mode === 'face' || (r.mode === 'air' && !r.kick && r.vy < 1.5)) && r.s < 14) { hp.copy(surfer.B['_Head'].P).multiplyScalar(0.01).applyMatrix4(root.matrixWorld); c = hp.y < r.H + 0.1 ? gapTo(r.H, hp, off) : 9; /* 파도보다 높이 떴으면 피할 벽이 없다 */ if (c < 9) { const k = Math.min(1, dt * 12); dz += (off.y * rt.y + off.z * rt.z - dz) * k; dx += (off.y * fw.y + off.z * fw.z - dx) * k; } } R.gap = c;
       dodge = clamp(dodge + (c < (r.mode === 'air' ? 0.7 : 0.32) ? ((r.mode === 'air' ? 0.7 : 0.32) - c) * 26 : -Math.min(c - 0.32, 0.5) * 5) * dt, 0, 1.5); }
     R.hand.copy(surfer.B['_R_Hand'].P).multiplyScalar(0.01).applyMatrix4(root.matrixWorld);
   };

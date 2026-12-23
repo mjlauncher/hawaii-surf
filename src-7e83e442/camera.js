@@ -43,7 +43,7 @@ export function createCamera(cam, input, rider) {
       kick += ((r.mode === 'face' ? r.press || 0 : 0) - kick) * Math.min(1, dt * (r.press > kick ? 5 : 1.6)); }
     { const g = !fw && !scn && r.mode === 'face' && !R.calm ? ss(13, 7, s) * (1 - ss(0.0, 0.3, tb)) * (1 - back) : 0; side += (g - side) * (snap ? 1 : Math.min(1, dt * 0.9)); } // 말리는 곳에 가까우면 옆으로 물러나 부서지는 립까지 한 화면에 담는다
     const wk = wipe ? (deepW ? 1 : ss(0.05, 1.7, r.wipeT)) : 0, wo = wipe && !deepW ? Math.sin(Math.PI * wk) * 3.4 : 0; // 바깥에서 넘어지면 옆으로 둥글게 돌아 앞으로 나온다
-    let cs = s - side * 0.6 - mix(5.0, 3.3, tb) - air * 1.4 + wk * 7.0 + take * 1.3 + back * 7.4 - kick * 0.7 * (1 - tb), cn = mix(n + 3.4, clamp(n + 0.20 * H, 0.22 * H, 0.50 * H), tb) + air * 1.5 + wipe * 1.4 + wo + take * 0.5 + back * 3.0 + side * 5.0, cy = mix((wipe ? Math.max(y, 0) : y) * 0.62 + 1.7, 0.47 * H, tb) + air * 0.6 + wipe * 0.7 + take * 0.9;
+    let cs = s - side * 0.6 - mix(5.0, 3.3, tb) - air * 1.4 + wk * 7.0 + take * 1.3 + back * 7.4 - kick * 0.7 * (1 - tb), cn = mix(n + 3.4, clamp(n + 0.20 * H, 0.22 * H, 0.50 * H), tb) + air * 1.5 + wipe * 1.4 + wo + take * 0.5 + back * 3.0 + side * 5.0, cy = mix((wipe ? Math.max(y, 0) : y) * 0.62 + 1.7, 0.47 * H, tb) + (air ? 0.6 - 0.44 * Math.max(0, y - r.y0) : 0) + wipe * 0.7 + take * 0.9; // 뜬 만큼 다 따라 올라가지 않아야 높이 뜬 것이 보인다
     if (fw) { const nn = mix(n, 0.55 * H, 0.45), hk = ss(2.2, 4.8, H); cs = s + mix(4.3, 5.4, hk) + air * 0.8 - kick * 0.5 - take * 1.4; cn = nn + mix(4.8, 6.0, hk) + air * 1.6 - kick * 0.8 - take * 2.2; cy = Math.max(1.25, (wipe ? Math.max(y, 0) : y) * mix(0.5, 0.86, take) + 1.35 + air * 0.3); }
     if (cs < 0) { const u = clamp(-cs / barrelLen(H), 0, 1); cn = Math.max(cn, mix(W.thr * H * u + 1.6 + 2.2 * params(H, cs).m, -99, ss(0.12, 0.3, tb))); }
     want.set(cs, cy, -cn); look.set(s - side * 5.8 + mix(5.2, 9, tb) - take * 2.0 - wk * 7.2 - back * 9.0, mix((wipe ? Math.max(y, 0) : y) * 0.75 + 0.75, 0.40 * H - Math.max(0, 0.32 * H - y) * 0.75, tb) + air * 0.4, -mix(n + 0.9 - side * 0.8, mix(0.42 * H, n, 0.45), tb));
@@ -58,7 +58,7 @@ export function createCamera(cam, input, rider) {
       l1.subVectors(camL, pv).multiplyScalar(1 - w).add(pv); cam.position.lerpVectors(o1, camP, tk); if (tk < 1 && w > 0.02) cam.position.y = Math.max(cam.position.y, surfaceY(H, cam.position.x, -cam.position.z) + 0.4); { const c = cam.position, zc = -c.z - bend(c.x); let g = 0; if (tk < 1 && zc > -1.2 && zc < 4 && r.mode !== 'wipe') g = Math.max(0, 1.0 - gapTo(H, c, G)) * (1 - tk) * Math.min(1, w * 3); gw = g > 0 ? Math.max(g, gw + (g - gw) * Math.min(1, dt * 6)) : gw * Math.exp(-dt * 6); if (gw > 0.002) { c.y += G.y * gw; c.z += G.z * gw; } } // 물벽에 렌즈가 박히지 않게 떼어 놓는다
       tmp.subVectors(camL, camP); spin(tmp, vy, vp * 0.8).add(camP); l1.lerp(tmp, tk); }
     if (R.shake > 0.01) cam.position.add(tmp.set(rj(), rj(), rj()).multiplyScalar(R.shake * 0.06)); cam.lookAt(l1);
-    const f = (fw ? 48 : 57) + ss(10, 17, r.V) * (fw ? 4 : 7) + tb * 9 + side * 4 + kick * 8 * (1 - tb * 0.7); fov = snap ? f : fov + (f - fov) * Math.min(1, dt * 2.5);    cam.fov = fov;
+    const f = (fw ? 48 : 57) - (air && !r.kick ? ss(0.8, 2.6, r.height) * 7 : 0) + ss(10, 17, r.V) * (fw ? 4 : 7) + tb * 9 + side * 4 + kick * 8 * (1 - tb * 0.7); fov = snap ? f : fov + (f - fov) * Math.min(1, dt * 2.5);    cam.fov = fov;
     { // 서퍼가 화면 밖으로 나가지 않게: 여백을 넘은 만큼 카메라를 그쪽으로 돌린다
       cam.updateMatrixWorld(); iq.copy(cam.quaternion).invert(); const tv = Math.tan(fov * Math.PI / 360); let r1 = 0, l2 = 0, u1 = 0, d2 = 0;
       // 몸통은 넉넉히 안쪽에, 보드 앞뒤와 머리는 화면 끝에서 조금 안쪽에

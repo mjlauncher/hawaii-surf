@@ -4,7 +4,7 @@ import { TIMES } from './times.js';
 const has = (w, k) => w.list.filter(e => e.key.startsWith(k)).length, tube = s => [`배럴 안에서 ${s}초 버티고 나오기`, e => e.tube >= s], score = s => [`파도 하나로 ${s}점 받기`, (e, w) => w.score >= s], chain = n => [`기술 ${n}개를 끊지 않고 잇기`, e => e.chain >= n];
 const kinds = n => [`한 파도에서 서로 다른 기술 ${n}가지`, (e, w) => Object.keys(w.count).length >= n], air = m => [`${m}m 넘게 점프해 착지하기`, e => e.height >= m];
 const GOALS = {
-  waikiki: [chain(4), kinds(4), air(1.2), ['한 파도에서 컷백 3번', (e, w) => has(w, 'cut') + has(w, 'round') >= 3], score(5), ['한 파도에서 파도 꼭대기 3번 치기', (e, w) => has(w, 'lip') + has(w, 'slide') + has(w, 'round') >= 3]],
+  waikiki: [chain(4), kinds(4), air(3), ['한 파도에서 컷백 3번', (e, w) => has(w, 'cut') + has(w, 'round') >= 3], score(5), ['한 파도에서 파도 꼭대기 3번 치기', (e, w) => has(w, 'lip') + has(w, 'slide') + has(w, 'round') >= 3]],
   pipeline: [tube(2), tube(3), ['한 파도에서 배럴 뒤 에어까지 성공하기', (e, w) => has(w, 'tube') && has(w, 'air')], tube(4), score(6), chain(5)],
   hanalei: [['넘어지지 않고 60초 타기', e => e.key === 'ride' && e.sec >= 60], kinds(5), ['한 파도에서 점프 2번 착지하기', (e, w) => has(w, 'air') >= 2], ['보드를 잡고 착지하기', e => /^air\d+g/.test(e.key)], score(6), chain(6)],
 };

@@ -12,7 +12,7 @@ export function createReplay() {
   R.clip = () => { if (want) keep(); return kept && { ...kept.c, buf: kept.buf, pts: kept.pts, name: kept.name, id: kept.c.from + '/' + kept.pts }; };
   const cut = (at, best) => {
     if (buf.length < 90) return null; const tube = best.tube || 0, air = best.air || 0, from = Math.max(buf[0].time, at - (tube ? Math.min(tube, 4) + 1.2 : air ? air + 1.7 : 2.6)), to = Math.min(buf[buf.length - 1].time, at + (tube ? 0.9 : 1.1)); if (to - from < 1.2) return null;
-    return { from, to, kind: tube ? 'tube' : air ? 'air' : 'turn', slow: [at - (air ? air + 0.05 : tube ? 0.9 : 1.0), at + 0.15] };
+    return { from, to, kind: tube ? 'tube' : air ? 'air' : 'turn', slow: [at - (air ? Math.min(air, 1.5) + 0.05 : tube ? 0.9 : 1.0), at + 0.15] };
   };
   // 물가에서 보는 시점(shore)은 물벽만 가득 차서 쓰지 않는다
   R.play = c => { clip = c; src = c.buf; t = c.from; fired = c.from; const pick = a => a[Math.floor(Math.random() * a.length)]; const a = { tube: ['peel', 'tube'], air: [pick(['peel', 'shore']), pick(['front', 'low'])], turn: [pick(['front', 'low']), pick(['peel', 'shore'])] }[c.kind]; shots = [[c.from, a[0]], [c.from + (c.to - c.from) * (c.kind === 'tube' ? 0.42 : 0.5), a[1]]]; if (c.kind === 'air' && Math.random() < 0.4) shots = [[c.from, 'front']]; };
